@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "MOBHC Provider Scraper",
+  "version": "2.0",
+  "description": "Scrapes provider data from mobhc.org/providers",
+  "permissions": ["activeTab", "scripting", "tabs", "storage"],
+  "host_permissions": ["https://www.mobhc.org/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon.png",
+      "48": "icon.png",
+      "128": "icon.png"
+    }
+  }
+}
