@@ -34,6 +34,12 @@
       display: none;
     }
     #btnDelete:hover { background: #e74c3c; }
+    #btnCityState {
+      padding: 7px 16px; background: #6c3483; color: white;
+      border: none; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold;
+    }
+    #btnCityState:hover { background: #7d3c98; }
+    #btnCityState:disabled { background: #aaa; cursor: not-allowed; }
     #btnExport {
       padding: 7px 16px; background: #1a5276; color: white;
       border: none; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold;
@@ -90,6 +96,7 @@
   <div class="toolbar">
     <input type="text" id="search" placeholder="Search hospital name, city, state...">
     <button id="btnScrapeInfo">Scrape Information</button>
+    <button id="btnCityState">City and State</button>
     <span id="selectedInfo"></span>
     <button id="btnDelete">Delete Selected</button>
     <button id="btnExport">Export CSV</button>
@@ -110,6 +117,8 @@
           <th>Hospital Name</th>
           <th>Phone Number</th>
           <th>Address</th>
+          <th>City</th>
+          <th>State</th>
           <th>Hospital Information URL</th>
           <th>Website</th>
           <th>Status</th>

@@ -8,6 +8,7 @@ const chkAll        = document.getElementById('chkAll');
 const btnDelete     = document.getElementById('btnDelete');
 const btnExport     = document.getElementById('btnExport');
 const btnScrapeInfo = document.getElementById('btnScrapeInfo');
+const btnCityState  = document.getElementById('btnCityState');
 const searchEl      = document.getElementById('search');
 const recordCount   = document.getElementById('recordCount');
 const selectedInfo  = document.getElementById('selectedInfo');
@@ -43,7 +44,7 @@ function render() {
   recordCount.textContent = `${total} record${total !== 1 ? 's' : ''} stored`;
 
   if (filtered.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="8" class="empty">No records found.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10" class="empty">No records found.</td></tr>';
     updateSelectionUI();
     return;
   }
@@ -65,6 +66,8 @@ function render() {
       <td>${esc(r.hospitalName)}</td>
       <td>${esc(r.phone)}</td>
       <td>${esc(r.address)}</td>
+      <td>${esc(r.city)}</td>
+      <td>${esc(r.state)}</td>
       <td>${r.hospitalInfoUrl
           ? `<a class="url-link" href="${esc(r.hospitalInfoUrl)}" target="_blank" title="${esc(r.hospitalInfoUrl)}">${esc(r.hospitalInfoUrl)}</a>`
           : ''}</td>
@@ -104,9 +107,11 @@ function updateRow(record) {
   cells[2].textContent = record.hospitalName;
   cells[3].textContent = record.phone;
   cells[4].textContent = record.address;
-  cells[6].innerHTML   = record.website
+  cells[5].textContent = record.city  || '';
+  cells[6].textContent = record.state || '';
+  cells[8].innerHTML   = record.website
     ? `<a href="${esc(record.website)}" target="_blank">${esc(record.website)}</a>` : '';
-  cells[7].innerHTML   = `<span class="status-dot ${dot}"></span>${statusTxt}`;
+  cells[9].innerHTML   = `<span class="status-dot ${dot}"></span>${statusTxt}`;
 }
 
 // ── Selection UI ─────────────────────────────────────────────────────────────
@@ -245,17 +250,63 @@ btnScrapeInfo.addEventListener('click', async () => {
   btnScrapeInfo.disabled = false;
 });
 
+// ── Parse city and state from a US address string ────────────────────────────
+function parseCityState(address) {
+  if (!address) return { city: '', state: '' };
+  // Normalize: collapse newlines and extra spaces into single spaces
+  const normalized = address.replace(/\n/g, ', ').replace(/\s+/g, ' ').trim();
+  // Match last occurrence of: , City [,] ST[.] [zip]
+  // Handles: "City, ST 12345", "City, ST, 12345", "City ST 12345", "Mo. 64086"
+  const m = normalized.match(/,\s*([^,]+?),?\s+([A-Za-z]{2})\.?(?:[,\s]+\d{5})?\s*$/);
+  if (m) {
+    return { city: m[1].trim(), state: m[2].toUpperCase() };
+  }
+  return { city: '', state: '' };
+}
+
+// ── City and State button ─────────────────────────────────────────────────────
+btnCityState.addEventListener('click', async () => {
+  if (btnCityState.disabled) return;
+  btnCityState.disabled = true;
+
+  progressWrap.style.display = 'block';
+  progressLabel.textContent  = 'Parsing city and state from addresses...';
+  progressFill.style.width   = '0%';
+  progressSub.textContent    = '';
+
+  const total = allRecords.length;
+  let done = 0;
+
+  for (const record of allRecords) {
+    const { city, state } = parseCityState(record.address);
+    record.city  = city;
+    record.state = state;
+    done++;
+    const pct = Math.round((done / total) * 100);
+    progressFill.style.width = pct + '%';
+    progressSub.textContent  = `${done} / ${total} records processed`;
+  }
+
+  await chrome.storage.local.set({ providers: allRecords });
+  progressLabel.textContent = `Done! City and state filled for ${total} records.`;
+  progressFill.style.width  = '100%';
+  render();
+  btnCityState.disabled = false;
+});
+
 // ── Export CSV ────────────────────────────────────────────────────────────────
 btnExport.addEventListener('click', () => {
   const data = filtered.length > 0 ? filtered : allRecords;
   if (!data.length) { alert('No records to export.'); return; }
 
-  const headers = ['SR No', 'Hospital Name', 'Phone Number', 'Address', 'Hospital Information URL', 'Website'];
+  const headers = ['SR No', 'Hospital Name', 'Phone Number', 'Address', 'City', 'State', 'Hospital Information URL', 'Website'];
   const rows = data.map((r, i) => [
     allRecords.indexOf(r) + 1,
     r.hospitalName,
     r.phone,
     r.address,
+    r.city,
+    r.state,
     r.hospitalInfoUrl,
     r.website
   ].map(v => `"${String(v || '').replace(/"/g, '""')}"`));
